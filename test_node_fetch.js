@@ -1,10 +1,10 @@
-const fetch = require('node-fetch');
-
-const TMDB_API_KEY = '6507e1bcf03a4cd52dbb8c82034b4dad';
+const TMDB_API_KEY = process.env.TMDB_API_KEY || '6507e1bcf03a4cd52dbb8c82034b4dad';
 const BASE_URL = 'https://api.themoviedb.org/3';
 
 async function testNodeFetch() {
+  const { default: fetch } = await import('node-fetch');
   const url = `${BASE_URL}/movie/popular?api_key=${TMDB_API_KEY}`;
+
   console.log('Fetching URL with node-fetch:', url);
 
   try {

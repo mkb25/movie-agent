@@ -1,10 +1,10 @@
-const axios = require('axios');
-
-const TMDB_API_KEY = '6507e1bcf03a4cd52dbb8c82034b4dad';
+const TMDB_API_KEY = process.env.TMDB_API_KEY || '6507e1bcf03a4cd52dbb8c82034b4dad';
 const BASE_URL = 'https://api.themoviedb.org/3';
 
 async function testAxios() {
+  const { default: axios } = await import('axios');
   const url = `${BASE_URL}/discover/movie`;
+
   console.log('Fetching URL with axios:', url);
 
   try {
@@ -14,8 +14,9 @@ async function testAxios() {
         with_genres: '35',
         sort_by: 'popularity.desc',
       },
-      timeout: 10000
+      timeout: 10000,
     });
+
     console.log('Status:', res.status);
     console.log('Data results count:', res.data.results?.length);
   } catch (err) {

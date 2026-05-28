@@ -1,14 +1,18 @@
 import ChatInterface from '@/components/ChatInterface';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-[var(--background)] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-violet-900/20 via-black to-black flex flex-col items-center pt-12">
+    <main className="app-shell relative min-h-screen flex flex-col items-center pt-10 md:pt-12">
+      <div className="absolute right-4 top-4 md:right-8 md:top-6">
+        <ThemeToggle />
+      </div>
       <div className="text-center mb-8 px-4">
-        <h1 className="text-4xl md:text-6xl font-bold text-glow mb-4">
+        <h1 className="brand-title text-4xl md:text-6xl font-bold text-glow mb-4 heading">
           CineMind
         </h1>
-        <p className="text-gray-400 text-lg max-w-lg mx-auto">
-          Your personal AI curator. Let's find exactly what you're looking for tonight.
+        <p className="brand-copy text-lg max-w-lg mx-auto">
+          A contemplative film guide for the mood beneath the mood.
         </p>
       </div>
 

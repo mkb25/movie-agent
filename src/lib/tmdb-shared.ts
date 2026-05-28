@@ -10,5 +10,5 @@ export interface Movie {
 
 export function getPosterUrl(path: string | null) {
   if (!path || path === 'N/A') return '/placeholder-poster.png';
-  return path; // OMDB provides the full URL for posters
+  return path;
 }

@@ -64,7 +64,7 @@ async function cachePut(ctx, cacheKey, response) {
 // ---------------------------------------------------------------------------
 // Main fetch handler
 // ---------------------------------------------------------------------------
-export default {
+const worker = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "*";
@@ -138,3 +138,5 @@ export default {
     return response;
   },
 };
+
+export default worker;
