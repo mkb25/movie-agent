@@ -1,25 +1,72 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Loader2 } from 'lucide-react';
-import { processConversation, ChatMessage, AgentResponse } from '@/actions/agent';
+import { processConversation } from '@/actions/agent';
+import type { AgentResponse, ChatMessage } from '@/actions/agent';
 import MovieGrid from './MovieGrid';
 
+const INITIAL_MESSAGES: ChatMessage[] = [
+  {
+    role: 'assistant',
+    content: 'Welcome. Tell me what kind of feeling, question, or atmosphere you want to sit with tonight.',
+  },
+];
+
+const RECOMMENDATION_READY_MESSAGE =
+  'I found a few films that should meet that mood with some thoughtfulness.';
+const ERROR_MESSAGE = "Oops, something went wrong. Let's try again.";
+
+function assistantMessage(content: string): ChatMessage {
+  return {
+    role: 'assistant',
+    content,
+  };
+}
+
+function ChatBubble({ message }: { message: ChatMessage }) {
+  const isUser = message.role === 'user';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}
+    >
+      <div
+        className={`message-bubble px-5 py-3 ${
+          isUser ? 'message-bubble-user' : 'message-bubble-assistant glass-panel'
+        }`}
+      >
+        {message.content}
+      </div>
+    </motion.div>
+  );
+}
+
+function LoadingBubble() {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="flex justify-start"
+    >
+      <div className="message-bubble glass-panel text-[var(--accent)] px-5 py-3 flex items-center gap-2">
+        <Loader2 className="w-4 h-4 animate-spin" />
+        Thinking...
+      </div>
+    </motion.div>
+  );
+}
+
 export default function ChatInterface() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [recommendationData, setRecommendationData] = useState<AgentResponse | null>(null);
   
   const endOfMessagesRef = useRef<HTMLDivElement>(null);
-
-  // Initial greeting
-  useEffect(() => {
-    setMessages([
-      { role: 'assistant', content: 'Hi! I am your AI movie curator. What are you in the mood for today?' }
-    ]);
-  }, []);
 
   useEffect(() => {
     endOfMessagesRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -27,73 +74,50 @@ export default function ChatInterface() {
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    const trimmedInput = input.trim();
 
-    const userMsg: ChatMessage = { role: 'user', content: input };
+    if (!trimmedInput || isLoading) return;
+
+    const userMsg: ChatMessage = { role: 'user', content: trimmedInput };
     const newHistory = [...messages, userMsg];
     
     setMessages(newHistory);
     setInput('');
     setIsLoading(true);
-    setRecommendationData(null); // Clear previous recommendations if starting new
+    setRecommendationData(null);
 
     try {
       const response = await processConversation(newHistory);
       
       if (response.type === 'question') {
-        setMessages([...newHistory, { role: 'assistant', content: response.content }]);
+        setMessages([...newHistory, assistantMessage(response.content)]);
       } else if (response.type === 'recommendation') {
-        setMessages([...newHistory, { role: 'assistant', content: 'I have some perfect suggestions for you.' }]);
+        setMessages([...newHistory, assistantMessage(RECOMMENDATION_READY_MESSAGE)]);
         setRecommendationData(response);
       }
     } catch (error) {
       console.error(error);
-      setMessages([...newHistory, { role: 'assistant', content: 'Oops, something went wrong. Let\'s try again.' }]);
+      setMessages([...newHistory, assistantMessage(ERROR_MESSAGE)]);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto p-4 flex flex-col min-h-[80vh]">
-      
-      {/* Chat History */}
+    <div className="w-full max-w-4xl mx-auto px-4 pb-6 flex flex-col min-h-[80vh]">
+      <div className="philosophy-quote text-center">
+        &quot;The unexamined life is not worth living.&quot; - Socrates
+      </div>
+
       <div className="flex-1 space-y-6 mb-8 overflow-y-auto pr-2 pb-20">
         <AnimatePresence>
           {messages.map((msg, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 10, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div 
-                className={`max-w-[80%] rounded-2xl px-5 py-3 ${
-                  msg.role === 'user' 
-                    ? 'bg-[var(--neon-accent)] text-white shadow-[0_0_15px_rgba(139,92,246,0.3)]' 
-                    : 'glass-panel text-gray-200'
-                }`}
-              >
-                {msg.content}
-              </div>
-            </motion.div>
+            <ChatBubble key={`${msg.role}-${idx}-${msg.content}`} message={msg} />
           ))}
           
-          {isLoading && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex justify-start"
-            >
-              <div className="glass-panel text-gray-400 rounded-2xl px-5 py-3 flex items-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Thinking...
-              </div>
-            </motion.div>
-          )}
+          {isLoading && <LoadingBubble />}
         </AnimatePresence>
 
-        {/* Movie Grid (appears when recommendation is ready) */}
         {recommendationData && recommendationData.movies && (
           <MovieGrid 
             movies={recommendationData.movies} 
@@ -103,21 +127,22 @@ export default function ChatInterface() {
         <div ref={endOfMessagesRef} />
       </div>
 
-      {/* Input Form */}
       <form onSubmit={handleSubmit} className="relative mt-auto">
         <div className="relative flex items-center">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Type your answer..."
-            className="w-full bg-white/5 border border-white/10 rounded-full px-6 py-4 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-[var(--neon-accent)] focus:border-transparent transition-all backdrop-blur-md"
+            placeholder="Share the mood, question, or image..."
+            className="chat-input px-6 py-4 pr-16 transition-all"
             disabled={isLoading}
           />
           <button
             type="submit"
             disabled={!input.trim() || isLoading}
-            className="absolute right-2 p-3 rounded-full bg-[var(--neon-accent)] text-white hover:bg-violet-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="send-button absolute right-2 p-3 rounded-full disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            aria-label="Send message"
+            title="Send"
           >
             <Send className="w-5 h-5" />
           </button>
